@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Product Management</title>
+    <link rel="stylesheet" href="/webjars/web-awesome/css/all.min.css">
+    <!-- <script src="/webjars/htmx.org/dist/htmx.min.js"></script> -->
+     <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+    <style>
+        :root {
+            --primary: #2563eb;
+            --secondary: #64748b;
+            --success: #16a34a;
+            --danger: #dc2626;
+            --light: #f8fafc;
+            --dark: #1e293b;
+            --border-radius: 0.375rem;
+            --spacing: 1rem;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            margin: 0;
+            padding: var(--spacing);
+            background-color: var(--light);
+            color: var(--dark);
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: var(--spacing);
+            border-radius: var(--border-radius);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            margin-bottom: var(--spacing);
+        }
+        
+        .search-box {
+            margin-bottom: var(--spacing);
+        }
+        
+        .search-input {
+            width: 100%;
+            max-width: 400px;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: var(--border-radius);
+        }
+        
+        .product-table {
+            width: 100%;
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        
+        .product-table table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .product-table th,
+        .product-table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        
+        .product-table th {
+            background-color: #f9fafb;
+            font-weight: 600;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            text-decoration: none;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        
+        .btn-primary {
+            background-color: var(--primary);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background-color: #1d4ed8;
+        }
+        
+        .btn-danger {
+            background-color: var(--danger);
+            color: white;
+        }
+        
+        .btn-success {
+            background-color: var(--success);
+            color: white;
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-input {
+            width: 100%;
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: var(--border-radius);
+        }
+        
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 50;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+        }
+        
+        .modal-content {
+            background-color: white;
+            margin: 10% auto;
+            padding: 2rem;
+            border-radius: var(--border-radius);
+            width: 90%;
+            max-width: 500px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🛍️ Product Management</h1>
+            <p>Manage your product inventory</p>
+        </div>
+
+        <div class="search-box">
+            <input 
+                type="text" 
+                class="search-input" 
+                placeholder="Search products..." 
+                hx-get="/products/search"
+                hx-trigger="keyup changed delay:500ms"
+                hx-target="#product-table"
+                hx-params="query"
+                name="query"
+            >
+        </div>
+
+        <div style="margin-bottom: 1rem;">
+            <button class="btn btn-primary" 
+                hx-get="/products/search?query=" 
+                hx-target="#product-table"
+                hx-trigger="click">
+                <i class="fas fa-sync"></i> Load Products
+            </button>
+            
+            <button class="btn btn-success" 
+                onclick="openAddModal()"
+                style="margin-left: 0.5rem;">
+                <i class="fas fa-plus"></i> Add Product
+            </button>
+        </div>
+
+        <div id="product-table" hx-get="/products/search?query=" hx-trigger="load">
+            <div>Loading products...</div>
+        </div>
+    </div>
+
+    <!-- Add Product Modal -->
+    <div id="addModal" class="modal">
+        <div class="modal-content">
+            <h2>Add New Product</h2>
+            <form hx-post="/products" hx-target="#product-table" hx-swap="outerHTML">
+                <div class="form-group">
+                    <label>Title *</label>
+                    <input type="text" name="title" class="form-input" required>
+                </div>
+                <div class="form-group">
+                    <label>Vendor</label>
+                    <input type="text" name="vendor" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Price</label>
+                    <input type="number" step="0.01" name="price" class="form-input">
+                </div>
+                <div class="form-group">
+                    <label>Description</label>
+                    <textarea name="description" class="form-input" rows="3"></textarea>
+                </div>
+                <div style="display: flex; gap: 0.5rem; justify-content: flex-end;">
+                    <button type="button" class="btn" onclick="closeAddModal()">Cancel</button>
+                    <button type="submit" class="btn btn-success">Add Product</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function openAddModal() {
+            document.getElementById('addModal').style.display = 'block';
+        }
+        
+        function closeAddModal() {
+            document.getElementById('addModal').style.display = 'none';
+        }
+        
+        window.onclick = function(event) {
+            const modal = document.getElementById('addModal');
+            if (event.target === modal) {
+                closeAddModal();
+            }
+        }
+        
+        document.addEventListener('htmx:afterRequest', function(event) {
+            if (event.detail.target.id === 'product-table' && event.detail.successful) {
+                closeAddModal();
+                const form = document.querySelector('#addModal form');
+                if (form) form.reset();
+            }
+        });
+    </script>
+</body>
+</html>

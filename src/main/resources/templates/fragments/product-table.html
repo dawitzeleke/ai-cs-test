@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+    <div th:fragment="productTable">
+        <div class="product-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Title</th>
+                        <th>Vendor</th>
+                        <th>Price</th>
+                        <th>Description</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr th:each="product : ${products}">
+                        <td th:text="${product.title}"></td>
+                        <td th:text="${product.vendor}"></td>
+                        <td th:text="${product.price != null ? '$' + product.price : 'N/A'}"></td>
+                        <td th:text="${product.description != null ? product.description.substring(0, 50) + '...' : 'No description'}"></td>
+                        <td>
+                            <button class="btn btn-danger" 
+                                hx-delete="/products/${product.id}"
+                                hx-target="#product-table"
+                                hx-confirm="Are you sure you want to delete this product?">
+                                <i class="fas fa-trash"></i> Delete
+                            </button>
+                        </td>
+                    </tr>
+                    <tr th:if="${products.empty}">
+                        <td colspan="5" style="text-align: center;">No products found</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>
