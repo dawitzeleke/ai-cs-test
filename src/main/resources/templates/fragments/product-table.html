@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-    <div th:fragment="productTable">
+    <div th:fragment="productTable" id="product-table">
         <div class="product-table">
             <table>
                 <thead>
@@ -18,13 +18,13 @@
                         <td th:text="${product.title}"></td>
                         <td th:text="${product.vendor}"></td>
                         <td th:text="${product.price != null ? '$' + product.price : 'N/A'}"></td>
-                        <td th:text="${product.description != null ? product.description.substring(0, 50) + '...' : 'No description'}"></td>
+                        <td th:text="${#strings.isEmpty(product.description) ? 'No description' : #strings.abbreviate(product.description, 50)}"></td>
                         <td>
                             <a class="btn" th:href="@{'/products/' + ${product.id} + '/edit'}">
                                 <i class="fas fa-pen"></i> Edit
                             </a>
                             <button class="btn btn-danger"
-                                onclick="confirmDelete([[${product.id}]])">
+                                th:attr="onclick=|confirmDelete(${product.id})|">
                                 <i class="fas fa-trash"></i> Delete
                             </button>
                         </td>

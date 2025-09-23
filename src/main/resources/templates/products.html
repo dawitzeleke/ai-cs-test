@@ -157,6 +157,7 @@
                 hx-get="/products/search"
                 hx-trigger="keyup changed delay:500ms"
                 hx-target="#product-table"
+                hx-swap="outerHTML"
                 name="query"
             >
         </div>
@@ -165,6 +166,7 @@
             <button class="btn btn-primary" 
                 hx-get="/products/search?query=" 
                 hx-target="#product-table"
+                hx-swap="outerHTML"
                 hx-trigger="click">
                 <i class="fas fa-sync"></i> Load Products
             </button>
@@ -176,7 +178,7 @@
             </button>
         </div>
 
-        <div id="product-table" hx-get="/products/search?query=" hx-trigger="load">
+        <div id="product-table" hx-get="/products/search?query=" hx-trigger="load" hx-swap="outerHTML">
             <div>Loading products...</div>
         </div>
     </div>

@@ -57,10 +57,15 @@ class ProductController(private val productService: ProductService) {
     }
 
     @PostMapping("/{id}", consumes = [MediaType.APPLICATION_FORM_URLENCODED_VALUE])
-    fun updateProductHx(@PathVariable id: Long, product: Product, model: Model): String {
+    fun updateProductHx(@PathVariable id: Long, product: Product): String {
         productService.updateProduct(id, product)
-        model.addAttribute("products", productService.getAllProducts())
-        return "fragments/product-table :: productTable"
+        return "redirect:/products"
+    }
+
+    @PutMapping("/{id}", consumes = [MediaType.APPLICATION_FORM_URLENCODED_VALUE])
+    fun updateProductPutForm(@PathVariable id: Long, product: Product): String {
+        productService.updateProduct(id, product)
+        return "redirect:/products"
     }
 
     @PutMapping("/{id}")
