@@ -164,7 +164,7 @@
 
         <div style="margin-bottom: 1rem;">
             <button class="btn btn-primary" 
-                hx-get="/products/search?query=" 
+                hx-post="/products/load" 
                 hx-target="#product-table"
                 hx-swap="outerHTML"
                 hx-trigger="click">

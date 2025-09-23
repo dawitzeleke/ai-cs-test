@@ -9,6 +9,12 @@ import org.springframework.web.bind.annotation.*
 @Controller
 @RequestMapping("/products")
 class ProductController(private val productService: ProductService) {
+    @PostMapping("/load")
+    fun loadProducts(model: Model): String {
+        productService.fetchAndSaveProducts()
+        model.addAttribute("products", productService.getAllProducts())
+        return "fragments/product-table :: productTable"
+    }
 
     @GetMapping
     fun productsPage(model: Model): String {
