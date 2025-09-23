@@ -1,3 +1,6 @@
+CREATE SCHEMA IF NOT EXISTS aics;
+SET search_path TO aics;
+
 CREATE TABLE products (
     id BIGSERIAL PRIMARY KEY,
     title VARCHAR(255) NOT NULL,

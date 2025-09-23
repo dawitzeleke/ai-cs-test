@@ -1,5 +1,6 @@
 package com.example.aics.product
 
+import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
 import org.springframework.stereotype.Controller
 import org.springframework.ui.Model
@@ -14,11 +15,7 @@ class ProductController(private val productService: ProductService) {
         model.addAttribute("products", productService.getAllProducts())
         return "products"
     }
-    @GetMapping
-    fun getAll() = productService.getAll()
 
-    @PostMapping
-    fun addProduct(@RequestBody product: Product) = service.add(product)
     @GetMapping("/search")
     fun searchProducts(@RequestParam query: String, model: Model): String {
         val products = if (query.isBlank()) {
@@ -30,9 +27,16 @@ class ProductController(private val productService: ProductService) {
         return "fragments/product-table :: productTable"
     }
 
-    @PostMapping
+    @PostMapping(consumes = [MediaType.APPLICATION_FORM_URLENCODED_VALUE])
+    fun createProductHx(product: Product, model: Model): String {
+        productService.createProduct(product)
+        model.addAttribute("products", productService.getAllProducts())
+        return "fragments/product-table :: productTable"
+    }
+
+    @PostMapping(consumes = [MediaType.APPLICATION_JSON_VALUE])
     @ResponseBody
-    fun createProduct(@RequestBody product: Product): ResponseEntity<Product> {
+    fun createProductApi(@RequestBody product: Product): ResponseEntity<Product> {
         return ResponseEntity.ok(productService.createProduct(product))
     }
 
@@ -44,21 +48,33 @@ class ProductController(private val productService: ProductService) {
         } ?: ResponseEntity.notFound().build()
     }
 
+    @GetMapping("/{id}/edit")
+    fun editProductPage(@PathVariable id: Long, model: Model): String {
+        val product = productService.getProductById(id)
+            ?: return "redirect:/products"
+        model.addAttribute("product", product)
+        return "product-edit"
+    }
+
+    @PostMapping("/{id}", consumes = [MediaType.APPLICATION_FORM_URLENCODED_VALUE])
+    fun updateProductHx(@PathVariable id: Long, product: Product, model: Model): String {
+        productService.updateProduct(id, product)
+        model.addAttribute("products", productService.getAllProducts())
+        return "fragments/product-table :: productTable"
+    }
+
     @PutMapping("/{id}")
     @ResponseBody
-    fun updateProduct(@PathVariable id: Long, @RequestBody product: Product): ResponseEntity<Product> {
+    fun updateProductApi(@PathVariable id: Long, @RequestBody product: Product): ResponseEntity<Product> {
         return productService.updateProduct(id, product)?.let {
             ResponseEntity.ok(it)
         } ?: ResponseEntity.notFound().build()
     }
 
     @DeleteMapping("/{id}")
-    @ResponseBody
-    fun deleteProduct(@PathVariable id: Long): ResponseEntity<Void> {
-        return if (productService.deleteProduct(id)) {
-            ResponseEntity.noContent().build()
-        } else {
-            ResponseEntity.notFound().build()
-        }
+    fun deleteProductHx(@PathVariable id: Long, model: Model): String {
+        productService.deleteProduct(id)
+        model.addAttribute("products", productService.getAllProducts())
+        return "fragments/product-table :: productTable"
     }
 }

@@ -1,25 +1,19 @@
 package com.example.aics.product
 
-import org.springframework.jdbc.core.JdbcTemplate
-import org.springframework.jdbc.core.RowMapper
-import org.springframework.jdbc.support.GeneratedKeyHolder
+import org.springframework.jdbc.core.simple.JdbcClient
 import org.springframework.stereotype.Repository
-import java.sql.ResultSet
 import java.sql.Timestamp
 import java.time.LocalDateTime
 
 @Repository
-class ProductRepository(private val jdbcTemplate: JdbcTemplate) {
+class ProductRepository(private val jdbcClient: JdbcClient) {
 
-    private val productRowMapper = RowMapper { rs: ResultSet, _: Int ->
-        // Use getObject where possible for nullable columns
+    private fun mapRow(rs: java.sql.ResultSet): Product {
         val idObj = rs.getObject("id")
         val id = if (idObj != null) (idObj as Number).toLong() else null
-
         val createdTs: Timestamp? = rs.getTimestamp("created_at")
         val updatedTs: Timestamp? = rs.getTimestamp("updated_at")
-
-        Product(
+        return Product(
             id = id,
             title = rs.getString("title") ?: "",
             handle = rs.getString("handle"),
@@ -36,73 +30,77 @@ class ProductRepository(private val jdbcTemplate: JdbcTemplate) {
     }
 
     fun findAll(): List<Product> =
-        jdbcTemplate.query("SELECT * FROM products ORDER BY created_at DESC", productRowMapper)
+        jdbcClient.sql("SELECT * FROM products ORDER BY created_at DESC")
+            .query { rs, _ -> mapRow(rs) }
+            .list()
 
     fun findById(id: Long): Product? =
-        jdbcTemplate.query("SELECT * FROM products WHERE id = ?", productRowMapper, id).firstOrNull()
+        jdbcClient.sql("SELECT * FROM products WHERE id = :id")
+            .param("id", id)
+            .query { rs, _ -> mapRow(rs) }
+            .list()
+            .firstOrNull()
 
     fun findByTitleContaining(title: String): List<Product> =
-        jdbcTemplate.query(
-            "SELECT * FROM products WHERE title ILIKE ? ORDER BY title",
-            productRowMapper,
-            "%$title%"
-        )
+        jdbcClient.sql("SELECT * FROM products WHERE title ILIKE :title ORDER BY title")
+            .param("title", "%$title%")
+            .query { rs, _ -> mapRow(rs) }
+            .list()
 
     fun save(product: Product): Product {
         return if (product.id == null) {
-            val keyHolder = GeneratedKeyHolder()
-            jdbcTemplate.update({ connection ->
-                val ps = connection.prepareStatement(
-                    """
-                    INSERT INTO products 
-                    (title, handle, vendor, product_type, price, compare_at_price, description, featured_image, variants, created_at, updated_at) 
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """.trimIndent(),
-                    arrayOf("id")
-                )
-                ps.setString(1, product.title)
-                ps.setString(2, product.handle)
-                ps.setString(3, product.vendor)
-                ps.setString(4, product.productType)
-                if (product.price != null) ps.setBigDecimal(5, product.price) else ps.setNull(5, java.sql.Types.NUMERIC)
-                if (product.compareAtPrice != null) ps.setBigDecimal(6, product.compareAtPrice) else ps.setNull(6, java.sql.Types.NUMERIC)
-                ps.setString(7, product.description)
-                ps.setString(8, product.featuredImage)
-                ps.setString(9, product.variants)
-                val now = Timestamp.valueOf(LocalDateTime.now())
-                ps.setTimestamp(10, now)
-                ps.setTimestamp(11, now)
-                ps
-            }, keyHolder)
-
-            val newId = keyHolder.key?.toLong()
+            val now = Timestamp.valueOf(LocalDateTime.now())
+            val newId = jdbcClient.sql(
+                """
+                INSERT INTO products 
+                (title, handle, vendor, product_type, price, compare_at_price, description, featured_image, variants, created_at, updated_at) 
+                VALUES (:title, :handle, :vendor, :product_type, :price, :compare_at_price, :description, :featured_image, CAST(:variants AS jsonb), :created_at, :updated_at)
+                RETURNING id
+                """.trimIndent()
+            )
+                .param("title", product.title)
+                .param("handle", product.handle)
+                .param("vendor", product.vendor)
+                .param("product_type", product.productType)
+                .param("price", product.price)
+                .param("compare_at_price", product.compareAtPrice)
+                .param("description", product.description)
+                .param("featured_image", product.featuredImage)
+                .param("variants", product.variants)
+                .param("created_at", now)
+                .param("updated_at", now)
+                .query(Long::class.java)
+                .single()
             product.copy(id = newId)
         } else {
-            jdbcTemplate.update(
+            jdbcClient.sql(
                 """
                 UPDATE products SET 
-                title = ?, handle = ?, vendor = ?, product_type = ?, price = ?, compare_at_price = ?, 
-                description = ?, featured_image = ?, variants = ?, updated_at = ?
-                WHERE id = ?
-                """.trimIndent(),
-                product.title,
-                product.handle,
-                product.vendor,
-                product.productType,
-                product.price,
-                product.compareAtPrice,
-                product.description,
-                product.featuredImage,
-                product.variants,
-                Timestamp.valueOf(LocalDateTime.now()),
-                product.id
+                title = :title, handle = :handle, vendor = :vendor, product_type = :product_type, price = :price, compare_at_price = :compare_at_price, 
+                description = :description, featured_image = :featured_image, variants = CAST(:variants AS jsonb), updated_at = :updated_at
+                WHERE id = :id
+                """.trimIndent()
             )
+                .param("title", product.title)
+                .param("handle", product.handle)
+                .param("vendor", product.vendor)
+                .param("product_type", product.productType)
+                .param("price", product.price)
+                .param("compare_at_price", product.compareAtPrice)
+                .param("description", product.description)
+                .param("featured_image", product.featuredImage)
+                .param("variants", product.variants)
+                .param("updated_at", Timestamp.valueOf(LocalDateTime.now()))
+                .param("id", product.id)
+                .update()
             product
         }
     }
 
     fun deleteById(id: Long): Boolean {
-        val rowsAffected = jdbcTemplate.update("DELETE FROM products WHERE id = ?", id)
-        return rowsAffected > 0
+        val rows = jdbcClient.sql("DELETE FROM products WHERE id = :id")
+            .param("id", id)
+            .update()
+        return rows > 0
     }
 }
