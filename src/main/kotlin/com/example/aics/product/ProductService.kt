@@ -18,6 +18,8 @@ class ProductService(
         val restTemplate = RestTemplate()
         val url = "https://famme.no/products.json"
         try {
+            // Clear all products before inserting new ones
+            productRepository.deleteAll()
             val response = restTemplate.getForObject(url, ShopifyProductResponse::class.java)
             response?.products?.take(50)?.forEach { shopifyProduct ->
                 val product = convertToProduct(shopifyProduct)

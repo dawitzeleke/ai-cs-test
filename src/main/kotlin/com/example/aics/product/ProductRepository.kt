@@ -103,4 +103,7 @@ class ProductRepository(private val jdbcClient: JdbcClient) {
             .update()
         return rows > 0
     }
+    fun deleteAll() {
+        jdbcClient.sql("DELETE FROM products").update()
+    }
 }
